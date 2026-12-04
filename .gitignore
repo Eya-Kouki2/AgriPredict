@@ -1,0 +1,26 @@
+# Python & virtual environment
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Generated plots & uncompressed large model (keep compressed models/ in git)
+plots/
+models/best_clf_model.joblib
+
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# IDE & OS files
+.vscode/
+.idea/
+.spyderproject/
+.spyproject/
+.DS_Store
+Thumbs.db
+*.log
