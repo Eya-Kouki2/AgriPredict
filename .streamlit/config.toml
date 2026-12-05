@@ -5,6 +5,7 @@ backgroundColor = "#F7F6EF"
 secondaryBackgroundColor = "#E8EFE5"
 textColor = "#1F3128"
 font = "sans serif"
+baseFontSize = 14
 borderColor = "#C4D0BE"
 dataframeBorderColor = "#C8D6C5"
 dataframeHeaderBackgroundColor = "#D8E7D4"
