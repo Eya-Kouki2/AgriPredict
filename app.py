@@ -5,6 +5,7 @@ Lancer depuis le dossier du projet :
     streamlit run app.py
 """
 import os
+import base64
 import joblib
 import numpy as np
 import pandas as pd
@@ -13,10 +14,378 @@ import streamlit as st
 from sklearn.metrics import confusion_matrix, precision_score, recall_score
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-st.set_page_config(page_title="AgriPredict - Rendement et culture", page_icon="🌾", layout="wide")
+st.set_page_config(
+    page_title="أرضي - Rendement et culture",
+    page_icon="assets/logo.png" if os.path.exists("assets/logo.png") else "🌱",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
 MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
         "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"]
+
+
+# ---------------------------------------------------------------------
+# Design (repris de app - Copie.py)
+# ---------------------------------------------------------------------
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+
+    :root {
+        --forest: #244B3A;
+        --forest-deep: #18392D;
+        --leaf: #5C8D68;
+        --sage: #A9BE9A;
+        --mint: #E7F0E5;
+        --cream: #F7F6EF;
+        --ink: #1F3128;
+        --muted: #4E5E54;
+        --line: #DCE2D4;
+        --input-border: #C4D0BE;
+        --terracotta: #C77D5B;
+        --gold: #D6B56D;
+    }
+
+    html, body, [class*="css"], .stApp {
+        font-family: 'DM Sans', sans-serif;
+        color: var(--ink) !important;
+    }
+
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+        background: var(--cream) !important;
+        color: var(--ink) !important;
+    }
+
+    [data-testid="stHeader"] {
+        background: transparent !important;
+        color: var(--forest-deep) !important;
+    }
+    [data-testid="stHeader"] button,
+    [data-testid="stHeader"] span,
+    [data-testid="stHeader"] svg,
+    [data-testid="stToolbar"] * {
+        color: var(--forest-deep) !important;
+        fill: currentColor;
+    }
+
+    .block-container { padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1450px; }
+
+    h1, h2, h3, h4, h5, h6,
+    [data-testid="stHeading"] *,
+    [data-testid="stMarkdownContainer"] h1,
+    [data-testid="stMarkdownContainer"] h2,
+    [data-testid="stMarkdownContainer"] h3,
+    [data-testid="stMarkdownContainer"] h4,
+    [data-testid="stMarkdownContainer"] h5,
+    [data-testid="stMarkdownContainer"] h6 {
+        font-family: 'Manrope', sans-serif !important;
+        color: var(--forest-deep) !important;
+        letter-spacing: -0.02em;
+    }
+    h1 { font-weight: 800 !important; }
+    h2, h3, h4, h5 { font-weight: 700 !important; }
+
+    [data-testid="stMarkdownContainer"] p,
+    [data-testid="stMarkdownContainer"] li,
+    [data-testid="stMarkdownContainer"] span,
+    [data-testid="stMarkdownContainer"] strong,
+    [data-testid="stMarkdownContainer"] b,
+    [data-testid="stText"] {
+        color: var(--ink) !important;
+    }
+
+    [data-testid="stCaptionContainer"],
+    [data-testid="stCaptionContainer"] p {
+        color: var(--muted) !important;
+    }
+
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #E8EFE5 0%, #DCE8D8 100%) !important;
+        border-right: 1px solid #C8D6C5 !important;
+        color: var(--ink) !important;
+    }
+    [data-testid="stSidebar"] > div:first-child { padding-top: 0.85rem; }
+    [data-testid="stSidebarHeader"] { padding: 0.6rem 1rem 0 1rem !important; min-height: 2rem !important; }
+    [data-testid="stSidebarUserContent"] { padding-top: 0.25rem !important; }
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h5 {
+        color: var(--forest-deep) !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] > div { gap: 0.45rem; }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label > div:first-child {
+        display: none !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label {
+        padding: 0.6rem 0.9rem;
+        border-radius: 11px;
+        border: 1px solid transparent;
+        transition: all 0.15s ease;
+        width: 100%;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label p,
+    [data-testid="stSidebar"] [data-testid="stRadio"] label span {
+        color: var(--forest-deep) !important;
+        font-weight: 600 !important;
+        font-size: 0.94rem !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+        background: #D4E3D1 !important;
+        border-color: #BCD0B8 !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+        background: linear-gradient(90deg, #244B3A, #366A52) !important;
+        border-color: #244B3A !important;
+        box-shadow: 0 4px 12px rgba(36, 75, 58, 0.18);
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) p,
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) span {
+        color: #FFFFFF !important;
+        font-weight: 700 !important;
+    }
+    [data-testid="stSidebar"] hr { border-color: #C5D4C2 !important; }
+
+    [data-testid="stWidgetLabel"],
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stWidgetLabel"] label,
+    [data-testid="stWidgetLabel"] span,
+    [data-testid="stCheckbox"] label p {
+        color: var(--forest-deep) !important;
+        font-weight: 600 !important;
+    }
+
+    [data-testid="stForm"] {
+        background: #FFFFFF !important;
+        border: 1px solid var(--line) !important;
+        border-radius: 18px !important;
+        padding: 22px 24px !important;
+        box-shadow: 0 5px 18px rgba(38, 56, 47, 0.045);
+    }
+
+    [data-testid="stNumberInput"] div[data-baseweb="input"],
+    [data-testid="stNumberInput"] div[data-baseweb="input"] > div,
+    [data-testid="stNumberInput"] div[data-baseweb="base-input"],
+    div[data-baseweb="input"],
+    div[data-baseweb="input"] > div,
+    div[data-baseweb="base-input"] {
+        background-color: var(--cream) !important;
+        border-color: var(--input-border) !important;
+        border-radius: 10px !important;
+        color: var(--ink) !important;
+    }
+    [data-testid="stNumberInput"] input,
+    div[data-baseweb="input"] input {
+        background-color: var(--cream) !important;
+        color: var(--ink) !important;
+        -webkit-text-fill-color: var(--ink) !important;
+        font-weight: 500 !important;
+    }
+    [data-testid="stNumberInputStepDown"],
+    [data-testid="stNumberInputStepUp"],
+    [data-testid="stNumberInput"] button,
+    div[data-baseweb="input"] button {
+        background-color: var(--mint) !important;
+        color: var(--forest-deep) !important;
+        border-color: var(--input-border) !important;
+    }
+    [data-testid="stNumberInputStepDown"]:hover,
+    [data-testid="stNumberInputStepUp"]:hover,
+    [data-testid="stNumberInput"] button:hover,
+    div[data-baseweb="input"] button:hover {
+        background-color: #D5E4D1 !important;
+        color: var(--forest-deep) !important;
+    }
+    [data-testid="stNumberInput"] button svg,
+    div[data-baseweb="input"] button svg {
+        fill: var(--forest-deep) !important;
+        color: var(--forest-deep) !important;
+    }
+
+    [data-testid="stSelectbox"] div[data-baseweb="select"] > div,
+    [data-testid="stSelectbox"] div[data-baseweb="select"] > div > div,
+    div[data-baseweb="select"] > div,
+    div[data-baseweb="select"] > div > div {
+        background-color: var(--cream) !important;
+        border-color: var(--input-border) !important;
+        border-radius: 10px !important;
+        color: var(--ink) !important;
+    }
+    div[data-baseweb="select"] span,
+    div[data-baseweb="select"] input,
+    div[data-baseweb="select"] div {
+        color: var(--ink) !important;
+        -webkit-text-fill-color: var(--ink) !important;
+    }
+    div[data-baseweb="select"] svg {
+        fill: var(--forest-deep) !important;
+        color: var(--forest-deep) !important;
+    }
+
+    div[data-baseweb="popover"],
+    div[data-baseweb="popover"] > div,
+    ul[data-baseweb="menu"],
+    [role="listbox"] {
+        background-color: #FFFFFF !important;
+        color: var(--ink) !important;
+        border: 1px solid var(--input-border) !important;
+    }
+    li[data-baseweb="option"],
+    [role="option"] {
+        background-color: #FFFFFF !important;
+        color: var(--ink) !important;
+    }
+    li[data-baseweb="option"]:hover,
+    [role="option"]:hover,
+    li[data-baseweb="option"][aria-selected="true"],
+    [role="option"][aria-selected="true"] {
+        background-color: #E7F0E5 !important;
+        color: var(--forest-deep) !important;
+        font-weight: 600 !important;
+    }
+
+    [data-testid="stMetric"] {
+        background: #FFFFFF !important;
+        border: 1px solid var(--line) !important;
+        border-top: 4px solid var(--leaf) !important;
+        border-radius: 16px;
+        padding: 18px 20px;
+        box-shadow: 0 5px 18px rgba(38, 56, 47, 0.045);
+        min-height: 120px;
+    }
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricLabel"] p { color: var(--muted) !important; font-weight: 600 !important; }
+    [data-testid="stMetricValue"],
+    [data-testid="stMetricValue"] div {
+        color: var(--forest-deep) !important;
+        font-family: 'Manrope', sans-serif !important;
+        font-weight: 800 !important;
+    }
+    [data-testid="stMetric"] [data-testid="stTooltipIcon"] svg { color: var(--muted) !important; }
+
+    div.stButton > button,
+    div.stButton > button[kind="primary"],
+    div.stButton > button[kind="secondary"],
+    [data-testid="stFormSubmitButton"] > button {
+        background: var(--forest) !important;
+        color: #FFFFFF !important;
+        border: 1px solid var(--forest) !important;
+        border-radius: 11px !important;
+        padding: 0.68rem 1rem !important;
+        font-weight: 700 !important;
+        transition: all 0.2s ease;
+    }
+    div.stButton > button p,
+    div.stButton > button span,
+    [data-testid="stFormSubmitButton"] > button p,
+    [data-testid="stFormSubmitButton"] > button span {
+        color: #FFFFFF !important;
+        font-weight: 700 !important;
+    }
+    div.stButton > button:hover,
+    div.stButton > button[kind="primary"]:hover,
+    div.stButton > button[kind="secondary"]:hover,
+    [data-testid="stFormSubmitButton"] > button:hover {
+        background: var(--terracotta) !important;
+        border-color: var(--terracotta) !important;
+        color: #FFFFFF !important;
+    }
+    div.stButton > button:focus,
+    [data-testid="stFormSubmitButton"] > button:focus {
+        box-shadow: 0 0 0 0.2rem rgba(92, 141, 104, 0.28) !important;
+    }
+
+    [data-testid="stTabs"] [role="tab"] {
+        color: var(--muted) !important;
+        font-weight: 600 !important;
+    }
+    [data-testid="stTabs"] [role="tab"][aria-selected="true"] {
+        color: var(--forest-deep) !important;
+        font-weight: 700 !important;
+    }
+
+    [data-testid="stPlotlyChart"] {
+        background: #FFFFFF;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        padding: 10px;
+        box-shadow: 0 5px 18px rgba(38, 56, 47, 0.035);
+    }
+
+    [data-testid="stProgressBar"] > div > div { background-color: var(--leaf) !important; }
+    hr { border-color: var(--line) !important; }
+
+    .brand-logo-card {
+        background: #FFFFFF;
+        border: 1px solid #C8D6C5;
+        border-radius: 18px;
+        padding: 14px 16px 10px 16px;
+        margin-bottom: 16px;
+        text-align: center;
+        box-shadow: 0 6px 18px rgba(36, 75, 58, 0.07);
+    }
+    .brand-logo-card img {
+        width: 155px;
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+    }
+    .sidebar-section-title {
+        color: var(--muted) !important;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin: 4px 0 8px 4px;
+    }
+    .sidebar-info-card {
+        background: rgba(255, 255, 255, 0.78);
+        border: 1px solid #C8D6C5;
+        border-radius: 14px;
+        padding: 13px 15px;
+        color: var(--ink) !important;
+        font-size: 0.82rem;
+        line-height: 1.85;
+        box-shadow: 0 4px 12px rgba(36, 75, 58, 0.04);
+    }
+    .sidebar-badge {
+        display: inline-block;
+        background: #E3EFE0;
+        color: var(--forest-deep) !important;
+        border: 1px solid #C4D6BF;
+        border-radius: 7px;
+        padding: 1px 8px;
+        font-weight: 700;
+        font-size: 0.76rem;
+    }
+
+    .hero {
+        background: linear-gradient(125deg, #E3EFE0 0%, #EDF4EA 55%, #F4EFE2 100%);
+        border-radius: 20px; padding: 26px 32px; margin-bottom: 1.5rem;
+        box-shadow: 0 6px 20px rgba(36, 75, 58, 0.06);
+        border: 1px solid #C8D9C4;
+        border-left: 6px solid var(--forest);
+    }
+    .hero-eyebrow { color: #3D6B52 !important; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 6px; }
+    .hero-title { color: var(--forest-deep) !important; font-family: 'Manrope', sans-serif; font-size: clamp(1.55rem, 2.8vw, 2.15rem); line-height: 1.2; font-weight: 800; margin-bottom: 8px; }
+    .hero-text { color: #3E5247 !important; font-size: 0.97rem; max-width: 780px; line-height: 1.65; }
+
+    .section-heading { color: var(--forest-deep) !important; font-family: 'Manrope', sans-serif; font-size: 1.12rem; font-weight: 800; margin: 1.1rem 0 0.25rem 0; }
+    .section-subtitle { color: var(--muted) !important; font-size: 0.88rem; margin-bottom: 0.8rem; }
+    .dashboard-note { background: #F0EBDD; border: 1px solid #E8DFC9; border-radius: 13px; padding: 13px 16px; color: #4D412B !important; font-size: 0.84rem; line-height: 1.6; }
+    .dashboard-note b { color: #3B311E !important; }
+    .result-card { background: linear-gradient(135deg, #EAF2E7, #F4F0E4); border: 1px solid #DCE7D6; border-radius: 16px; padding: 20px; margin-bottom: 1rem; }
+    .small-muted, .small-muted b { color: var(--muted) !important; font-size: 0.82rem; line-height: 1.7; }
+
+    @media (max-width: 700px) {
+        .block-container { padding-top: 1rem; }
+        .hero { padding: 22px 20px; }
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
 # ---------------------------------------------------------------------
@@ -59,6 +428,31 @@ def champ(col, label, meta, entier=False, pas=0.1, aide=None):
     return st.number_input(label, float(mini), float(maxi), round(float(med), 1), step=float(pas), help=aide)
 
 
+def style_plotly(fig):
+    fig.update_layout(
+        template="plotly_white",
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        font=dict(family="DM Sans, sans-serif", color="#1F3128", size=12),
+        title_font=dict(family="Manrope, sans-serif", color="#18392D", size=16),
+        legend=dict(font=dict(color="#1F3128"), title_font=dict(color="#18392D")),
+        coloraxis_colorbar=dict(tickfont=dict(color="#1F3128"), title_font=dict(color="#18392D")),
+    )
+    fig.update_xaxes(
+        tickfont=dict(color="#1F3128", size=12),
+        title_font=dict(color="#18392D", size=13),
+        gridcolor="#EEF0E9",
+        zerolinecolor="#DCE2D4",
+    )
+    fig.update_yaxes(
+        tickfont=dict(color="#1F3128", size=12),
+        title_font=dict(color="#18392D", size=13),
+        gridcolor="#EEF0E9",
+        zerolinecolor="#DCE2D4",
+    )
+    return fig
+
+
 B = charger_backend()
 meta, donnees, le = B["meta"], B["donnees"], B["le"]
 opts = {c: sorted(donnees[c].dropna().unique().tolist()) for c in meta["cat_cols"]}
@@ -67,128 +461,59 @@ opts = {c: sorted(donnees[c].dropna().unique().tolist()) for c in meta["cat_cols
 # ---------------------------------------------------------------------
 # Menu (Sidebar)
 # ---------------------------------------------------------------------
-PAGES = ["🌱 Prédiction", "📊 Exploration des données", "🤖 Performance des modèles", "ℹ️ À propos"]
-if "page" not in st.session_state:
-    st.session_state.page = PAGES[0]
-
-st.markdown("""
-<style>
-[data-testid="stSidebar"] {
-    border-right: 1px solid rgba(76, 175, 80, 0.18);
-}
-[data-testid="stSidebarHeader"] {
-    padding: 0.75rem 1rem 0 1rem !important;
-    margin-bottom: 0 !important;
-    min-height: 2rem !important;
-}
-[data-testid="stSidebarUserContent"] {
-    padding-top: 0.25rem !important;
-}
-[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
-    gap: 0.85rem;
-}
-.agri-brand {
-    background: linear-gradient(135deg, rgba(46, 125, 50, 0.28), rgba(27, 94, 32, 0.12));
-    border: 1px solid rgba(76, 175, 80, 0.35);
-    border-radius: 12px;
-    padding: 14px 16px;
-    margin-bottom: 14px;
-}
-.agri-brand-title { font-size: 1.4rem; font-weight: 700; margin: 0;font-family: 'Poppins', sans-serif; }
-.agri-brand-sub { font-size: 0.8rem; opacity: 0.78; margin: 4px 0 0 0; }
-.agri-nav-label {
-    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em;
-    text-transform: uppercase; opacity: 0.6; margin: 6px 0 2px 4px;
-}
-[data-testid="stSidebar"] .stButton > button {
-    justify-content: flex-start;
-    border-radius: 10px;
-    padding: 0.65rem 0.95rem;
-    font-weight: 500;
-    transition: all 0.15s ease;
-}
-[data-testid="stSidebar"] .stButton > button[kind="secondary"] {
-    background: transparent;
-    border: 1px solid transparent;
-}
-[data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover {
-    background: rgba(76, 175, 80, 0.12);
-    border-color: rgba(76, 175, 80, 0.25);
-}
-[data-testid="stSidebar"] .stButton > button[kind="primary"] {
-    background: linear-gradient(90deg, rgba(46, 125, 50, 0.42), rgba(46, 125, 50, 0.18));
-    border: 1px solid rgba(76, 175, 80, 0.55);
-    border-left: 4px solid #4caf50;
-    color: inherit;
-    font-weight: 600;
-}
-.agri-model-card {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 10px;
-    padding: 14px 16px;
-    margin-top: 8px;
-    font-size: 0.84rem;
-    line-height: 1.9;
-}
-.agri-badge {
-    display: inline-block;
-    background: rgba(76, 175, 80, 0.18);
-    color: #81c784;
-    border: 1px solid rgba(76, 175, 80, 0.35);
-    border-radius: 6px;
-    padding: 1px 8px;
-    font-weight: 600;
-    font-size: 0.78rem;
-}
-</style>
-""", unsafe_allow_html=True)
+PAGES = ["🌱 Prédiction", "📊 Exploration des données", "🎯 Performance des modèles", "ℹ️ À propos"]
 
 with st.sidebar:
-    st.markdown("""
-    <div style="margin-bottom: 25px;">
-        <div class="agri-brand-title">🌾 Agri-Predict</div>
-    </div>
-    <div class="agri-nav-label" style="margin-bottom: 10px;">Navigation</div>
-    """, unsafe_allow_html=True)
+    if os.path.exists("assets/logo.png"):
+        with open("assets/logo.png", "rb") as _f:
+            _logo_b64 = base64.b64encode(_f.read()).decode("utf-8")
+        st.markdown(
+            f'<div class=""><img src="data:image/png;base64,{_logo_b64}" alt="Logo" style="width: 200px; height: auto; margin-left: 15px;padding-bottom: 25px "></div>',
+            unsafe_allow_html=True,
+        )
 
-    for p in PAGES:
-        if st.button(p, key=f"nav_{p}", width="stretch",
-                     type="primary" if st.session_state.page == p else "secondary"):
-            st.session_state.page = p
-            st.rerun()
+    st.markdown('<div class="sidebar-section-title">Menu</div>', unsafe_allow_html=True)
+    page = st.radio("Navigation", PAGES, label_visibility="collapsed", key="selected_page")
 
-    st.markdown("<hr style='margin: 14px 0;padding: 15px 20px; opacity: 0.2;'>", unsafe_allow_html=True)
-    st.markdown(f"""
-    <div class="agri-model-card">
-        <div style="opacity:0.65; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">
-            Modèles actifs
+    st.divider()
+    st.markdown(
+        f"""
+        <div class="">
+            <div style="font-size:0.70rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#4E5E54; margin-bottom:6px;">
+                Modèles actifs
+            </div>
+            <div>🌱 Culture : <span class="sidebar-badge">{meta['best_clf_name']}</span></div>
+            <div>📈 Rendement : <span class="sidebar-badge">{meta['best_reg_name']}</span></div>
         </div>
-        <div><span class="padding-right: 5px;">🌱 Culture : </span><span class="">{meta['best_clf_name']}</span></div>
-        <div><span class="padding-right: 5px;">📈 Rendement : </span><span class="">{meta['best_reg_name']}</span></div>
-    </div>
-    """, unsafe_allow_html=True)
-
-page = st.session_state.page
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 # =====================================================================
 # PAGE 1 : PRÉDICTION
 # =====================================================================
 if page == "🌱 Prédiction":
-    st.title("🌱 Recommandation de culture et estimation du rendement")
-    st.write("Renseignez les conditions de votre parcelle : l'application recommande la culture "
-             "la plus adaptée et estime le rendement attendu (en tonnes par hectare).")
+    st.markdown(
+        """
+        <div class="hero">
+            <div class="hero-eyebrow">SMART AGRICULTURE • MACHINE LEARNING</div>
+            <div class="hero-title">Des décisions agricoles plus précises, de meilleurs rendements 🌱</div>
+
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     with st.form("formulaire"):
-        st.subheader("📍 Parcelle")
+        st.markdown('<div class="section-heading">🌾 Parcelle</div>', unsafe_allow_html=True)
         c1, c2, c3 = st.columns(3)
         zone = c1.selectbox("Zone climatique", opts["zone_climatique"], index=min(2, len(opts["zone_climatique"]) - 1))
         sol = c2.selectbox("Type de sol", opts["type_sol"])
         with c3:
             altitude = champ("altitude_m", "Altitude (m)", meta, pas=10)
 
-        st.subheader("☀️ Climat de la saison")
+        st.markdown('<div class="section-heading">☀️ Climat de la saison</div>', unsafe_allow_html=True)
         c1, c2, c3, c4 = st.columns(4)
         with c1:
             temp_moy = champ("temp_moyenne_c", "Température moyenne (°C)", meta)
@@ -202,7 +527,7 @@ if page == "🌱 Prédiction":
         with c4:
             extremes = champ("evenements_extremes", "Événements extrêmes (nombre)", meta, entier=True)
 
-        st.subheader("🧪 Sol")
+        st.markdown('<div class="section-heading">🪴 Sol</div>', unsafe_allow_html=True)
         c1, c2, c3, c4 = st.columns(4)
         with c1:
             ph = champ("ph_sol", "pH du sol", meta)
@@ -216,7 +541,7 @@ if page == "🌱 Prédiction":
         with c4:
             ravageurs = champ("indice_ravageurs", "Indice de ravageurs (0-100)", meta)
 
-        st.subheader("🚜 Pratiques agricoles")
+        st.markdown('<div class="section-heading">🧑‍🌾 Pratiques agricoles</div>', unsafe_allow_html=True)
         c1, c2, c3, c4 = st.columns(4)
         with c1:
             irrigation = st.checkbox("Irrigation", value=True)
@@ -231,6 +556,7 @@ if page == "🌱 Prédiction":
         with c4:
             mois = st.selectbox("Mois de semis", MOIS, index=9)
 
+        st.divider()
         valider = st.form_submit_button("🔍 Lancer la prédiction", width="stretch")
 
     if valider:
@@ -265,7 +591,19 @@ if page == "🌱 Prédiction":
 
         meilleure = resultat.loc[0]
         st.markdown("---")
-        st.subheader("✅ Résultat")
+        st.markdown('<div class="section-heading">✅ Résultat</div>', unsafe_allow_html=True)
+        st.markdown(
+            f"""
+            <div class="result-card">
+                <div class="small-muted">RECOMMANDATION PRINCIPALE</div>
+                <div style="font-family:Manrope,sans-serif;font-size:1.85rem;font-weight:800;color:#173F2B;">
+                    🌾 {str(meilleure['Culture']).capitalize()}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
         m1, m2, m3 = st.columns(3)
         m1.metric("Culture recommandée", meilleure["Culture"])
         m2.metric("Confiance du modèle", f"{meilleure['Probabilité (%)']:.0f} %")
@@ -280,15 +618,15 @@ if page == "🌱 Prédiction":
                       orientation="h", title="Cultures les plus adaptées",
                       color="Probabilité (%)", color_continuous_scale="Greens")
         fig1.update_layout(coloraxis_showscale=False, height=380)
-        g1.plotly_chart(fig1, width="stretch")
+        g1.plotly_chart(style_plotly(fig1), width="stretch")
 
         fig2 = px.bar(resultat.sort_values("% du potentiel"), x="% du potentiel", y="Culture",
                       orientation="h", title="Rendement estimé par rapport au potentiel de la culture",
                       color="% du potentiel", color_continuous_scale="YlGn")
         fig2.update_layout(coloraxis_showscale=False, height=380)
-        g2.plotly_chart(fig2, width="stretch")
+        g2.plotly_chart(style_plotly(fig2), width="stretch")
 
-        st.subheader("📋 Détail pour les 12 cultures")
+        st.markdown('<div class="section-heading">📋 Détail pour les 12 cultures</div>', unsafe_allow_html=True)
         st.dataframe(
             resultat, width="stretch", hide_index=True,
             column_config={
@@ -296,40 +634,57 @@ if page == "🌱 Prédiction":
                 "Rendement estimé (t/ha)": st.column_config.NumberColumn(format="%.2f"),
                 "% du potentiel": st.column_config.ProgressColumn("% du potentiel", min_value=0, max_value=100, format="%.0f"),
             })
-        st.caption("Le rendement dépend beaucoup de la culture (≈ 1 t/ha pour le pois chiche, ≈ 30 t/ha pour la "
-                   "betterave) : la colonne « % du potentiel » permet de comparer les cultures entre elles.")
+        st.markdown(
+            """
+            <div class="dashboard-note">
+                <b>Note :</b> Le rendement dépend beaucoup de la culture (≈ 1 t/ha pour le pois chiche,
+                ≈ 30 t/ha pour la betterave) : la colonne « % du potentiel » permet de comparer les cultures entre elles.
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
 
 # =====================================================================
 # PAGE 2 : EXPLORATION DES DONNÉES
 # =====================================================================
 elif page == "📊 Exploration des données":
-    st.title("📊 Exploration des données")
+    st.markdown(
+        """
+        <div class="hero">
+            <div class="hero-eyebrow">EXPLORATION DES DONNÉES</div>
+            <div class="hero-title">Exploration des données 📊</div>
+            
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Parcelles", f"{len(donnees):,}".replace(",", " "))
-    k2.metric("Cultures", donnees["culture"].nunique())
-    k3.metric("Zones climatiques", donnees["zone_climatique"].nunique())
-    k4.metric("Rendement moyen", f"{donnees['rendement_t_ha'].mean():.1f} t/ha")
+    k1.metric("🌾 Parcelles", f"{len(donnees):,}".replace(",", " "))
+    k2.metric("🌱 Cultures", donnees["culture"].nunique())
+    k3.metric("📍 Zones climatiques", donnees["zone_climatique"].nunique())
+    k4.metric("📈 Rendement moyen", f"{donnees['rendement_t_ha'].mean():.1f} t/ha")
 
     t1, t2, t3, t4, t5 = st.tabs(["Rendement par culture", "Cultures par zone",
                                   "Climat et rendement", "Corrélations", "Données"])
 
     with t1:
-        fig = px.box(donnees, x="culture", y="rendement_t_ha", color="culture",
+        donnees_vis = donnees[(donnees["rendement_t_ha"] > 0) & (donnees["rendement_t_ha"] <= 100)]
+        fig = px.box(donnees_vis, x="culture", y="rendement_t_ha", color="culture",
                      title="Distribution du rendement (t/ha) par culture")
         fig.update_layout(showlegend=False, xaxis_title="", yaxis_title="Rendement (t/ha)")
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(style_plotly(fig), width="stretch")
 
     with t2:
         tableau = pd.crosstab(donnees["zone_climatique"], donnees["culture_recommandee"], normalize="index") * 100
         fig = px.imshow(tableau.round(1), text_auto=".0f", aspect="auto", color_continuous_scale="Greens",
                         title="Culture recommandée selon la zone climatique (% des parcelles)")
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(style_plotly(fig), width="stretch")
 
         fig = px.histogram(donnees, x="type_sol", color="zone_climatique", barmode="group",
                            title="Répartition des types de sol par zone")
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(style_plotly(fig), width="stretch")
 
     with t3:
         colonnes = ["temp_moyenne_c", "pluviometrie_mm", "humidite_pct", "ph_sol", "azote_N_kg_ha",
@@ -337,18 +692,20 @@ elif page == "📊 Exploration des données":
         c1, c2 = st.columns(2)
         variable = c1.selectbox("Variable", colonnes)
         culture = c2.selectbox("Culture", opts["culture"])
-        sous = donnees[donnees["culture"] == culture]
+        sous = donnees[(donnees["culture"] == culture) & (donnees["rendement_t_ha"] > 0) & (donnees["rendement_t_ha"] <= 100)]
+        q_low, q_high = sous[variable].quantile([0.005, 0.995])
+        sous = sous[sous[variable].between(q_low, q_high)]
         sous = sous.sample(min(3000, len(sous)), random_state=0)
         fig = px.scatter(sous, x=variable, y="rendement_t_ha", color="zone_climatique", opacity=0.6,
                          title=f"Rendement du/de la {culture.lower()} en fonction de {variable}")
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(style_plotly(fig), width="stretch")
 
     with t4:
         numeriques = donnees.select_dtypes("number").drop(columns=["id_parcelle", "annee"], errors="ignore")
         fig = px.imshow(numeriques.corr().round(2), text_auto=False, aspect="auto",
                         color_continuous_scale="RdBu_r", zmin=-1, zmax=1, title="Matrice de corrélation")
         fig.update_layout(height=650)
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(style_plotly(fig), width="stretch")
 
     with t5:
         st.dataframe(donnees.head(200), width="stretch")
@@ -358,10 +715,17 @@ elif page == "📊 Exploration des données":
 # =====================================================================
 # PAGE 3 : PERFORMANCE DES MODÈLES
 # =====================================================================
-elif page == "🤖 Performance des modèles":
-    st.title("🤖 Performance des modèles")
-    st.write("Comparaison de plusieurs modèles sur un jeu de test (20 % des données). "
-             "Le meilleur modèle de chaque tâche est utilisé dans l'application.")
+elif page == "🎯 Performance des modèles":
+    st.markdown(
+        """
+        <div class="hero">
+            <div class="hero-eyebrow">ÉVALUATION & SURAPPRENTISSAGE</div>
+            <div class="hero-title">Performance des modèles </div>
+            
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     reg_df, reg_over = meta["regression_results"], meta["reg_overfitting_df"]
     clf_df, clf_over = meta["classification_results"], meta["clf_overfitting_df"]
@@ -375,22 +739,25 @@ elif page == "🤖 Performance des modèles":
 
         c1, c2 = st.columns(2)
         fig = px.bar(reg_df.sort_values("R2 Score"), x="R2 Score", y="Model", orientation="h",
-                     title="R² sur le jeu de test", color="R2 Score", color_continuous_scale="Greens")
+                     title="R²", color="R2 Score", color_continuous_scale="Greens")
         fig.update_layout(coloraxis_showscale=False)
-        c1.plotly_chart(fig, width="stretch")
+        c1.plotly_chart(style_plotly(fig), width="stretch")
 
         dff = reg_over.melt(id_vars="Model", value_vars=["Train RMSE", "Test RMSE"], var_name="Jeu", value_name="RMSE")
         fig = px.bar(dff, x="Model", y="RMSE", color="Jeu", barmode="group",
+                     color_discrete_sequence=["#5C8D68", "#C77D5B"],
                      title="RMSE entraînement vs test (détection du surapprentissage)")
-        c2.plotly_chart(fig, width="stretch")
+        c2.plotly_chart(style_plotly(fig), width="stretch")
 
         y_te_r, y_pr_r = meta["y_test_reg"], meta["y_pred_best_reg"]
-        idx = np.random.RandomState(0).choice(len(y_te_r), min(2000, len(y_te_r)), replace=False)
-        rvp = pd.DataFrame({"Réel (t/ha)": y_te_r[idx], "Prédit (t/ha)": y_pr_r[idx]})
-        fig = px.scatter(rvp, x="Réel (t/ha)", y="Prédit (t/ha)", opacity=0.5, title="Rendement réel vs prédit")
+        rvp_all = pd.DataFrame({"Réel (t/ha)": y_te_r, "Prédit (t/ha)": y_pr_r})
+        rvp_all = rvp_all[(rvp_all["Réel (t/ha)"] > 0) & (rvp_all["Réel (t/ha)"] <= 100)]
+        rvp = rvp_all.sample(min(2000, len(rvp_all)), random_state=0)
+        fig = px.scatter(rvp, x="Réel (t/ha)", y="Prédit (t/ha)", opacity=0.5,
+                         color_discrete_sequence=["#244B3A"], title="Rendement réel vs prédit")
         maxi = float(max(rvp["Réel (t/ha)"].max(), rvp["Prédit (t/ha)"].max()))
-        fig.add_shape(type="line", x0=0, y0=0, x1=maxi, y1=maxi, line=dict(color="red", dash="dash"))
-        st.plotly_chart(fig, width="stretch")
+        fig.add_shape(type="line", x0=0, y0=0, x1=maxi, y1=maxi, line=dict(color="#C77D5B", dash="dash"))
+        st.plotly_chart(style_plotly(fig), width="stretch")
 
     with tab2:
         st.success(f"Meilleur modèle : **{meta['best_clf_name']}**  |  "
@@ -400,23 +767,24 @@ elif page == "🤖 Performance des modèles":
 
         c1, c2 = st.columns(2)
         fig = px.bar(clf_df.sort_values("F1 Score"), x="F1 Score", y="Model", orientation="h",
-                     title="F1 Score sur le jeu de test", color="F1 Score", color_continuous_scale="Blues")
+                     title="F1 Score sur le jeu de test", color="F1 Score", color_continuous_scale="Greens")
         fig.update_layout(coloraxis_showscale=False)
-        c1.plotly_chart(fig, width="stretch")
+        c1.plotly_chart(style_plotly(fig), width="stretch")
 
         dff = clf_over.melt(id_vars="Model", value_vars=["Train Accuracy", "Test Accuracy"],
                             var_name="Jeu", value_name="Accuracy")
         fig = px.bar(dff, x="Model", y="Accuracy", color="Jeu", barmode="group",
+                     color_discrete_sequence=["#5C8D68", "#C77D5B"],
                      title="Accuracy entraînement vs test (surapprentissage)")
-        c2.plotly_chart(fig, width="stretch")
+        c2.plotly_chart(style_plotly(fig), width="stretch")
 
         y_te_c, y_pr_c = meta["y_test_clf"], meta["y_pred_best_clf"]
         cm = pd.DataFrame(confusion_matrix(y_te_c, y_pr_c), index=le.classes_, columns=le.classes_)
-        fig = px.imshow(cm, text_auto=True, aspect="auto", color_continuous_scale="Blues",
+        fig = px.imshow(cm, text_auto=True, aspect="auto", color_continuous_scale="Greens",
                         labels=dict(x="Culture prédite", y="Culture réelle"),
                         title="Matrice de confusion du meilleur modèle")
         fig.update_layout(height=600)
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(style_plotly(fig), width="stretch")
 
         par_classe = pd.DataFrame({
             "culture": le.classes_,
@@ -424,19 +792,30 @@ elif page == "🤖 Performance des modèles":
             "Rappel": recall_score(y_te_c, y_pr_c, average=None, zero_division=0),
         }).melt(id_vars="culture", var_name="Mesure", value_name="Score")
         fig = px.bar(par_classe, x="culture", y="Score", color="Mesure", barmode="group",
+                     color_discrete_sequence=["#5C8D68", "#C77D5B"],
                      title="Précision et rappel par culture")
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(style_plotly(fig), width="stretch")
 
 
 # =====================================================================
 # PAGE 4 : À PROPOS
 # =====================================================================
 else:
-    st.title("ℹ️ À propos du projet")
-    st.markdown("""
-**Objectif.** Aider un agriculteur à choisir la culture la mieux adaptée à sa parcelle et à anticiper
-son rendement à partir du climat, du sol et de ses pratiques agricoles.
+    st.markdown(
+        """
+        <div class="hero">
+            <div class="hero-eyebrow">DOCUMENTATION</div>
+            <div class="hero-title">À propos du projet ℹ️</div>
+            <div class="hero-text">
+                Aider un agriculteur à choisir la culture la mieux adaptée à sa parcelle et à anticiper
+                son rendement à partir du climat, du sol et de ses pratiques agricoles.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
+    st.markdown("""
 **Deux tâches de machine learning (via `Agricu.py`)**
 - **Classification** : prédire la culture recommandée parmi 12 cultures (Decision Tree, Random Forest, KNN, Logistic Regression, XGBoost, Stacking).
 - **Régression** : estimer le rendement en tonnes par hectare (Linear Regression, Decision Tree, Random Forest, XGBoost, Stacking).
@@ -446,7 +825,13 @@ son rendement à partir du climat, du sol et de ses pratiques agricoles.
 2. Normalisation (`StandardScaler`) pour les modèles linéaires / basés sur la distance.
 3. Entraînement, contrôle du surapprentissage (Train vs Test + validation croisée 5-fold) et comparaison des modèles.
 4. Sauvegarde des meilleurs modèles dans `models/` et déploiement dans cette interface Streamlit.
-
-**Données.** Jeu de données **synthétique** généré à partir de règles agronomiques approximatives : il sert à
-démontrer la méthode et ne remplace pas des mesures réelles.
 """)
+    st.markdown(
+        """
+        <div class="dashboard-note">
+            <b>Données :</b> Jeu de données <b>synthétique</b> généré à partir de règles agronomiques approximatives :
+            il sert à démontrer la méthode et ne remplace pas des mesures réelles.
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
