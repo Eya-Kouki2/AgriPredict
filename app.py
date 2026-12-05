@@ -113,6 +113,34 @@ st.markdown(
     [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h5 {
         color: var(--forest-deep) !important;
     }
+    [data-testid="stSidebar"] [data-testid="stRadio"] > div { gap: 0.45rem; }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label {
+        padding: 0.52rem 0.85rem;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        transition: all 0.15s ease;
+        width: 100%;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label p,
+    [data-testid="stSidebar"] [data-testid="stRadio"] label span {
+        color: var(--forest-deep) !important;
+        font-weight: 600 !important;
+        font-size: 13.5px !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+        background: #D4E3D1 !important;
+        border-color: #BCD0B8 !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+        background: linear-gradient(90deg, #244B3A, #366A52) !important;
+        border-color: #244B3A !important;
+        box-shadow: 0 4px 12px rgba(36, 75, 58, 0.18);
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) p,
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) span {
+        color: #FFFFFF !important;
+        font-weight: 700 !important;
+    }
     [data-testid="stSidebar"] hr { border-color: #C5D4C2 !important; }
 
     [data-testid="stWidgetLabel"],
@@ -262,39 +290,6 @@ st.markdown(
     div.stButton > button:focus,
     [data-testid="stFormSubmitButton"] > button:focus {
         box-shadow: 0 0 0 0.2rem rgba(92, 141, 104, 0.28) !important;
-    }
-
-    [data-testid="stSidebar"] div.stButton > button {
-        justify-content: flex-start !important;
-        border-radius: 10px !important;
-        padding: 0.55rem 0.9rem !important;
-        transition: all 0.15s ease !important;
-    }
-    [data-testid="stSidebar"] div.stButton > button[kind="secondary"] {
-        background: transparent !important;
-        border: 1px solid transparent !important;
-        color: var(--forest-deep) !important;
-    }
-    [data-testid="stSidebar"] div.stButton > button[kind="secondary"] p,
-    [data-testid="stSidebar"] div.stButton > button[kind="secondary"] span {
-        color: var(--forest-deep) !important;
-        font-weight: 600 !important;
-        font-size: 13.5px !important;
-    }
-    [data-testid="stSidebar"] div.stButton > button[kind="secondary"]:hover {
-        background: #D4E3D1 !important;
-        border-color: #BCD0B8 !important;
-    }
-    [data-testid="stSidebar"] div.stButton > button[kind="primary"] {
-        background: linear-gradient(90deg, #244B3A, #366A52) !important;
-        border: 1px solid #244B3A !important;
-        box-shadow: 0 4px 12px rgba(36, 75, 58, 0.18) !important;
-    }
-    [data-testid="stSidebar"] div.stButton > button[kind="primary"] p,
-    [data-testid="stSidebar"] div.stButton > button[kind="primary"] span {
-        color: #FFFFFF !important;
-        font-weight: 700 !important;
-        font-size: 13.5px !important;
     }
 
     [data-testid="stTabs"] [role="tab"] {
@@ -464,8 +459,6 @@ opts = {c: sorted(donnees[c].dropna().unique().tolist()) for c in meta["cat_cols
 # Menu (Sidebar)
 # ---------------------------------------------------------------------
 PAGES = ["🌱 Prédiction", "📊 Exploration des données", "🎯 Performance des modèles", "ℹ️ À propos"]
-if "selected_page" not in st.session_state:
-    st.session_state.selected_page = PAGES[0]
 
 with st.sidebar:
     if os.path.exists("assets/logo.png"):
@@ -477,15 +470,7 @@ with st.sidebar:
         )
 
     st.markdown('<div class="sidebar-section-title">Menu</div>', unsafe_allow_html=True)
-    for p in PAGES:
-        if st.button(
-            p,
-            key=f"nav_{p}",
-            width="stretch",
-            type="primary" if st.session_state.selected_page == p else "secondary",
-        ):
-            st.session_state.selected_page = p
-            st.rerun()
+    page = st.radio("Navigation", PAGES, label_visibility="collapsed", key="selected_page")
 
     st.divider()
     st.markdown(
@@ -500,8 +485,6 @@ with st.sidebar:
         """,
         unsafe_allow_html=True,
     )
-
-page = st.session_state.selected_page
 
 
 # =====================================================================
