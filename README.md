@@ -146,12 +146,6 @@ Detailed results include:
 
 ---
 
-## 👩‍💻 Contributor
-
-- **Eya Kouki** — [GitHub Profile](https://github.com/Eya-Kouki2)
-
----
-
 ## 📄 License
 
 This project is developed for educational purposes.
